@@ -9,6 +9,7 @@ from django.utils.html import strip_tags
 from django.utils.text import slugify
 
 from apps.account.models import CustomUser, GenderType, UserProfile
+from apps.common.constant import FRONTEND_URL
 from apps.company.models import Company
 
 
@@ -71,9 +72,10 @@ def register_company(
         birthday=birthday,
     )
 
-    verify_user_url = reverse(
-        "apps:accounts:verify-user", query={"verification_code": user.verification_code}
+    verify_user_url = (
+        FRONTEND_URL + "/verify_user?" + "verification_code" + user.verification_code
     )
+
     send_templated_email(
         user.email, {"first_name": user.first_name, "verify_user_url": verify_user_url}
     )
@@ -122,9 +124,11 @@ def invite_user(
         birthday=birthday,
     )
 
-    user_confirmation_url = reverse(
-        "apps:accounts:confirm-user",
-        query={"verification_code": user.verification_code},
+    user_confirmation_url = (
+        FRONTEND_URL
+        + "/confirmation_url?"
+        + "verification_code"
+        + user.verification_code
     )
 
     send_confirmation_email(

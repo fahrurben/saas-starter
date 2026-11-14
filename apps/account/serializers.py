@@ -134,3 +134,9 @@ class InviteSerializer(serializers.Serializer):
             raise serializers.ValidationError("Email already exist")
 
         return value
+
+
+class UserConfirmationSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=True)
+    password = serializers.CharField(required=True, max_length=100)
+    verification_code = serializers.CharField(required=True)

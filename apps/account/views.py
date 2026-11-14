@@ -1,22 +1,20 @@
-from django.shortcuts import render
-from django.views.generic import TemplateView
+import rest_framework_simplejwt
+from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.viewsets import GenericViewSet
-from rest_framework.decorators import action
+from rest_framework_simplejwt.tokens import RefreshToken
 
-import rest_framework_simplejwt
 from apps.account.constant import SUCCESS_RESPONSE
 from apps.account.models import CustomUser
 from apps.account.services import invite_user, register_company, verify_user
-
 from apps.common.mixins import (
+    CustomDestroyModelMixin,
     CustomListModelMixin,
     CustomRetrieveModelMixin,
-    CustomDestroyModelMixin,
 )
 from apps.company.models import Company
 
@@ -24,6 +22,7 @@ from .serializers import (
     CustomLoginSerializer,
     InviteSerializer,
     RegisterSerializer,
+    UserConfirmationSerializer,
     UserSerializer,
 )
 
@@ -77,7 +76,9 @@ class RegisterView(APIView):
             return Response(SUCCESS_RESPONSE)
 
 
-class VerifiyUserView(TemplateView):
+class VerifiyUserView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
 
     def get(self, request):
         verification_code = request.GET.get("verification_code")
@@ -86,23 +87,44 @@ class VerifiyUserView(TemplateView):
             is_verified=False, verification_code=verification_code
         ).first()
 
-        verification_status = False
-
         if user:
             verification_status = verify_user(
                 user=user, verification_code=verification_code
             )
+            if verification_status:
+                return Response(SUCCESS_RESPONSE)
 
-        context = {
-            "user": user,
-            "verification_status": verification_status,
-        }
-
-        return render(request, "verify_user.html", context)
+        return Response(
+            {"error": "Wrong confirmation code."}, status=status.HTTP_400_BAD_REQUEST
+        )
 
 
-class UserConfirmationView(TemplateView):
-    pass
+class UserConfirmationView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        serializer = UserConfirmationSerializer(data=request.data)
+
+        if serializer.is_valid(raise_exception=True):
+
+            validated_data = serializer.validated_data
+            email = validated_data.get("email")
+            verification_code = validated_data.get("verification_code")
+            password = validated_data.get("password")
+
+            user = get_object_or_404(CustomUser, email=email)
+
+            if user.verification_code == verification_code:
+                user.set_password(password)
+                user.is_verified = True
+                user.save()
+                return Response(SUCCESS_RESPONSE)
+
+            return Response(
+                {"error": "Wrong confirmation code."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
 
 class ManageUserView(
