@@ -3,6 +3,7 @@ from rest_framework import routers
 
 from .views import (
     CustomLoginView,
+    CustomRefreshTokenView,
     RegisterView,
     UserConfirmationView,
     VerifiyUserView,
@@ -14,6 +15,7 @@ router.register(r"users", ManageUserView)
 
 urlpatterns = [
     path("login", CustomLoginView.as_view(), name="login"),
+    path("refresh-token", CustomRefreshTokenView.as_view(), name="refresh-token"),
     path("register", RegisterView.as_view(), name="register"),
     path("verify-user", VerifiyUserView.as_view(), name="verify-user"),
     path("confirm-user", UserConfirmationView.as_view(), name="confirm-user"),

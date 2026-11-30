@@ -2,6 +2,8 @@
 
 from django.db import migrations
 from django.apps import apps as global_apps
+from django.contrib.auth.management import create_permissions
+from django.contrib.contenttypes.management import create_contenttypes
 
 from apps.account.constant import CRUD_PERMISSION_NAMES
 
@@ -16,19 +18,27 @@ def create_admin_groups(apps, schema_editor):
     from django.contrib.auth.management import create_permissions
 
     for app_config in global_apps.get_app_configs():
-        create_permissions(app_config, apps=apps, verbosity=0)
+        create_contenttypes(app_config, verbosity=1)
+        create_permissions(app_config, verbosity=1)
 
     # 3. Create the group safely using get_or_create
     admin_group, created = Group.objects.get_or_create(name="admin")
 
-    # 4. Fetch and assign permissions safely
+    # User permissions
     operations = CRUD_PERMISSION_NAMES + ["invite"]
     try:
         for operation in operations:
-            codename = f"{operation}_user"
-            permission = Permission.objects.get(
-                codename=codename, content_type__app_label="apps.account"
-            )
+            codename = f"{operation}_customuser"
+            permission = Permission.objects.get(codename=codename)
+            admin_group.permissions.add(permission)
+    except Permission.DoesNotExist:
+        pass
+
+    # User profile permissions
+    try:
+        for operation in CRUD_PERMISSION_NAMES:
+            codename = f"{operation}_userprofile"
+            permission = Permission.objects.get(codename=codename)
             admin_group.permissions.add(permission)
     except Permission.DoesNotExist:
         pass
@@ -40,4 +50,8 @@ class Migration(migrations.Migration):
         ("account", "0001_initial"),
     ]
 
-    operations = []
+    operations = [
+        migrations.RunPython(
+            create_admin_groups, reverse_code=migrations.RunPython.noop
+        )
+    ]

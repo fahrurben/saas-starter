@@ -95,6 +95,7 @@ class RegisterSerializer(serializers.Serializer):
 
 class UserSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(max_length=255, read_only=True)
+    full_name = serializers.CharField(read_only=True)
 
     class Meta:
         model = CustomUser
@@ -103,6 +104,9 @@ class UserSerializer(serializers.ModelSerializer):
             "email",
             "first_name",
             "last_name",
+            "full_name",
+            "is_active",
+            "is_verified",
             "created_at",
             "updated_at",
         )

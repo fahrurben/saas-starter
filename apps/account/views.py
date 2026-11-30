@@ -6,8 +6,10 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet
+from rest_framework import generics, mixins
 from rest_framework_simplejwt.tokens import RefreshToken
-
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework.filters import OrderingFilter
 from apps.account.constant import SUCCESS_RESPONSE
 from apps.account.models import CustomUser
 from apps.account.services import invite_user, register_company, verify_user
@@ -52,6 +54,36 @@ class CustomLoginView(APIView):
             )
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class CustomRefreshTokenView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        print(request.data)
+        refreshToken = request.data.get("refreshToken")
+
+        if refreshToken:
+            try:
+                refresh = RefreshToken(refreshToken)
+
+                return Response(
+                    {
+                        "refresh": str(refresh),
+                        "access": str(refresh.access_token),
+                    },
+                    status=status.HTTP_200_OK,
+                )
+            except TokenError:
+                return Response(
+                    {"message": "Invalid token"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        return Response(
+            {"message": "Token not provided"}, status=status.HTTP_400_BAD_REQUEST
+        )
 
 
 class RegisterView(APIView):
@@ -133,14 +165,20 @@ class ManageUserView(
     CustomDestroyModelMixin,
     GenericViewSet,
 ):
-    queryset = CustomUser.objects.all()
+    queryset = CustomUser.objects.order_by("-created_at", "-id").all()
     serializer_class = UserSerializer
     authentication_classes = [rest_framework_simplejwt.authentication.JWTAuthentication]
+    filter_backends = [OrderingFilter]
     permission_classes = [IsAuthenticated]
+    ordering_fields = ["first_name", "id"]
+    ordering = ["first_name", "id"]
 
     def get_queryset(self):
         company_id = self.request.auth.get("company_id")
-        return CustomUser.objects.filter(userprofile__company_id=company_id)
+        q = CustomUser.objects.filter(userprofile__company_id=company_id).order_by(
+            "first_name", "id"
+        )
+        return q
 
     @action(detail=False, methods=["post"])
     def invite(self, request):
