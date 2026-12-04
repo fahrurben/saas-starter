@@ -2,11 +2,14 @@ import rest_framework_simplejwt
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, BasePermission, DjangoModelPermissions
+from django.contrib.auth.models import Group
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet
 from rest_framework import generics, mixins
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework.filters import OrderingFilter
@@ -23,6 +26,7 @@ from apps.company.models import Company
 from .serializers import (
     CustomLoginSerializer,
     InviteSerializer,
+    PermissionSerializer,
     RegisterSerializer,
     UserConfirmationSerializer,
     UserSerializer,
@@ -159,6 +163,11 @@ class UserConfirmationView(APIView):
             )
 
 
+class CanChangeUser(BasePermission):
+    def has_permission(self, request, view):
+        return request.user and request.user.has_perm("account.change_customuser")
+
+
 class ManageUserView(
     CustomListModelMixin,
     CustomRetrieveModelMixin,
@@ -169,7 +178,9 @@ class ManageUserView(
     serializer_class = UserSerializer
     authentication_classes = [rest_framework_simplejwt.authentication.JWTAuthentication]
     filter_backends = [OrderingFilter]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [DjangoModelPermissions]
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["email", "is_active", "is_verified"]
     ordering_fields = ["first_name", "id"]
     ordering = ["first_name", "id"]
 
@@ -199,5 +210,23 @@ class ManageUserView(
                 birthday=validated_data.get("birthday"),
                 gender=validated_data.get("gender"),
             )
+
+            return Response(SUCCESS_RESPONSE)
+
+    @action(detail=True, methods=["post"], permission_classes=[CanChangeUser])
+    def assign_permissions(self, request, pk):
+        serializer = PermissionSerializer(data=request.data)
+
+        if serializer.is_valid(raise_exception=True):
+            validated_data = serializer.validated_data
+
+            user = CustomUser.objects.get(pk=pk)
+            print(validated_data.get("permissions", {}))
+            for permission_name, val in validated_data.get("permissions", {}).items():
+                permission_group = Group.objects.get(name=permission_name)
+                if val:
+                    user.groups.add(permission_group)
+                else:
+                    user.groups.remove(permission_group)
 
             return Response(SUCCESS_RESPONSE)

@@ -2,6 +2,7 @@ from django.contrib.auth import authenticate
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
+from django.contrib.auth.models import Group
 
 from apps.account.models import CustomUser, GenderType, UserProfile
 from apps.company.models import Company
@@ -93,9 +94,17 @@ class RegisterSerializer(serializers.Serializer):
         return value
 
 
+class GroupSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Group
+        fields = ["id", "name"]
+
+
 class UserSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(max_length=255, read_only=True)
     full_name = serializers.CharField(read_only=True)
+    groups = GroupSerializer(many=True, read_only=True)
 
     class Meta:
         model = CustomUser
@@ -107,6 +116,7 @@ class UserSerializer(serializers.ModelSerializer):
             "full_name",
             "is_active",
             "is_verified",
+            "groups",
             "created_at",
             "updated_at",
         )
@@ -144,3 +154,7 @@ class UserConfirmationSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
     password = serializers.CharField(required=True, max_length=100)
     verification_code = serializers.CharField(required=True)
+
+
+class PermissionSerializer(serializers.Serializer):
+    permissions = serializers.DictField(child=serializers.BooleanField())
