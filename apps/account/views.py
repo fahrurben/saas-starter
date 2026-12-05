@@ -1,25 +1,25 @@
 import rest_framework_simplejwt
-from django.shortcuts import get_object_or_404
-from rest_framework import status
-from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny, BasePermission, DjangoModelPermissions
 from django.contrib.auth.models import Group
+from django.shortcuts import get_object_or_404
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters, generics, mixins, permissions, status
+from rest_framework.decorators import action
+from rest_framework.filters import OrderingFilter
+from rest_framework.permissions import AllowAny, BasePermission, DjangoModelPermissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet
-from rest_framework import generics, mixins
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters
-from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
-from rest_framework.filters import OrderingFilter
+from rest_framework_simplejwt.tokens import RefreshToken
+
 from apps.account.constant import SUCCESS_RESPONSE
-from apps.account.models import CustomUser
+from apps.account.models import CustomUser, UserProfile
 from apps.account.services import invite_user, register_company, verify_user
 from apps.common.mixins import (
     CustomDestroyModelMixin,
     CustomListModelMixin,
     CustomRetrieveModelMixin,
+    CustomUpdateModelMixin,
 )
 from apps.company.models import Company
 
@@ -28,7 +28,9 @@ from .serializers import (
     InviteSerializer,
     PermissionSerializer,
     RegisterSerializer,
+    UpdateProfileSerializer,
     UserConfirmationSerializer,
+    UserProfileSerializer,
     UserSerializer,
 )
 
@@ -174,10 +176,9 @@ class ManageUserView(
     CustomDestroyModelMixin,
     GenericViewSet,
 ):
-    queryset = CustomUser.objects.order_by("-created_at", "-id").all()
+    queryset = CustomUser.objects.all()
     serializer_class = UserSerializer
     authentication_classes = [rest_framework_simplejwt.authentication.JWTAuthentication]
-    filter_backends = [OrderingFilter]
     permission_classes = [DjangoModelPermissions]
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["email", "is_active", "is_verified"]
@@ -230,3 +231,71 @@ class ManageUserView(
                     user.groups.remove(permission_group)
 
             return Response(SUCCESS_RESPONSE)
+
+
+class UserProfileView(
+    CustomListModelMixin,
+    CustomRetrieveModelMixin,
+    CustomUpdateModelMixin,
+    GenericViewSet,
+):
+    queryset = UserProfile.objects.all()
+    serializer_class = UserProfileSerializer
+    authentication_classes = [rest_framework_simplejwt.authentication.JWTAuthentication]
+    permission_classes = [DjangoModelPermissions]
+
+    def get_queryset(self):
+        company_id = self.request.auth.get("company_id")
+        q = UserProfile.objects.filter(company_id=company_id).order_by(
+            "user__first_name", "id"
+        )
+        return q
+
+    def has_object_permission(self, request, view, obj):
+        # Allow read-only methods (GET, HEAD, OPTIONS) only for the owner
+        if request.method in ["put", "patch"]:
+            return obj.user == request.user
+        return False
+
+    @action(detail=False, methods=["get"])
+    def my_profile(self, request):
+        company_id = self.request.auth.get("company_id")
+        user_profile = UserProfile.objects.filter(company_id=company_id).first()
+
+        if user_profile is None:
+            return Response(
+                {"error": "User profile not exist"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = UserProfileSerializer(user_profile)
+
+        return Response(
+            serializer.data,
+        )
+
+    @action(detail=False, methods=["patch"])
+    def update_profile(self, request):
+        company_id = self.request.auth.get("company_id")
+        user_profile = UserProfile.objects.filter(company_id=company_id).first()
+
+        if user_profile is None:
+            return Response(
+                {"error": "User profile not exist"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = UpdateProfileSerializer(data=request.data)
+
+        if serializer.is_valid(raise_exception=True):
+            validated_data = serializer.validated_data
+            user = user_profile.user
+            user.first_name = validated_data.get("first_name")
+            user.last_name = validated_data.get("last_name")
+            user.save()
+
+            user_profile.birthday = validated_data.get("birthday")
+            user_profile.gender = validated_data.get("gender")
+            user_profile.save()
+
+        return Response(SUCCESS_RESPONSE)

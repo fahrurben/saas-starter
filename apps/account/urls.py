@@ -6,12 +6,14 @@ from .views import (
     CustomRefreshTokenView,
     RegisterView,
     UserConfirmationView,
+    UserProfileView,
     VerifiyUserView,
     ManageUserView,
 )
 
 router = routers.SimpleRouter(trailing_slash=False)
 router.register(r"users", ManageUserView)
+router.register(r"profiles", UserProfileView)
 
 urlpatterns = [
     path("login", CustomLoginView.as_view(), name="login"),

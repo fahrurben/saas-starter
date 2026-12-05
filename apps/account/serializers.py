@@ -123,14 +123,24 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
+    user = UserSerializer(read_only=True)
+
     class Meta:
         model = UserProfile
         fields = (
             "id",
             "company_id",
+            "user",
             "birthday",
             "gender",
         )
+
+
+class UpdateProfileSerializer(serializers.Serializer):
+    first_name = serializers.CharField(required=True, max_length=100)
+    last_name = serializers.CharField(required=True, max_length=100)
+    birthday = serializers.DateField(required=True)
+    gender = serializers.ChoiceField(required=True, choices=GenderType.choices)
 
 
 class InviteSerializer(serializers.Serializer):
