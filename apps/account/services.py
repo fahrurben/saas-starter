@@ -1,4 +1,5 @@
 import datetime
+import os
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -7,10 +8,11 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.html import strip_tags
 from django.utils.text import slugify
+import stripe
 
 from apps.account.models import CustomUser, GenderType, UserProfile
 from apps.common.constant import FRONTEND_URL
-from apps.company.models import Company
+from apps.company.models import Company, CompanySubscription, SubscriptionPlan
 
 
 def send_templated_email(recipient_email, context_data):
@@ -51,7 +53,7 @@ def register_company(
     last_name: str,
     company_name: str,
     birthday: datetime.date,
-    gender: GenderType
+    gender: GenderType,
 ):
     user = CustomUser.objects.create_user(
         email=email,
@@ -84,6 +86,49 @@ def register_company(
 
 
 @transaction.atomic
+def create_subscription(company):
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+    stripe_price_id = os.getenv("STRIPE_PRICE_ID")
+    frontend_url = os.getenv("FRONTEND_BASE_URL")
+
+    if not stripe_price_id:
+        raise Exception("No Stripe price configured")
+
+    try:
+        plan = SubscriptionPlan.objects.first()
+
+        if plan is None:
+            raise Exception("No Active plan")
+
+        company_sub = CompanySubscription.objects.update_or_create(
+            company=company,
+            defaults={"subscription_plan": plan},
+        )
+
+        checkout_session = stripe.checkout.Session.create(
+            mode="subscription",
+            line_items=[
+                {
+                    "price": stripe_price_id,
+                    "quantity": 1,
+                }
+            ],
+            customer_email=company.billing_email,
+            client_reference_id=str(company.id),
+            success_url=f"{frontend_url}/subscription",
+            cancel_url=f"{frontend_url}/subscription",
+        )
+    except stripe.CardError as exc:
+        raise exc
+    except stripe.StripeError as exc:
+        raise exc
+
+    hosted_invoice_url = checkout_session.url
+
+    return hosted_invoice_url
+
+
+@transaction.atomic
 def verify_user(*, user: CustomUser, verification_code: str) -> bool:
     if user.verification_code == verification_code:
         user.is_verified = True
@@ -101,7 +146,7 @@ def invite_user(
     last_name: str,
     company: Company,
     birthday: datetime.date,
-    gender: GenderType
+    gender: GenderType,
 ):
     is_user_exists = CustomUser.objects.filter(email=email).exists()
 

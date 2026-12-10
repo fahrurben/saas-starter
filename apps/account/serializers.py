@@ -5,7 +5,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from django.contrib.auth.models import Group
 
 from apps.account.models import CustomUser, GenderType, UserProfile
-from apps.company.models import Company
+from apps.company.models import Company, CompanySubscription, SubscriptionPlan
 from django.utils.text import slugify
 
 
@@ -168,3 +168,31 @@ class UserConfirmationSerializer(serializers.Serializer):
 
 class PermissionSerializer(serializers.Serializer):
     permissions = serializers.DictField(child=serializers.BooleanField())
+
+
+class SubscriptionPlanSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = SubscriptionPlan
+        fields = "__all__"
+
+
+class CompanySubscriptionSerializer(serializers.ModelSerializer):
+    subscription_plan = SubscriptionPlanSerializer(read_only=True)
+
+    class Meta:
+        model = CompanySubscription
+        fields = (
+            "id",
+            "company_id",
+            "subscription_plan_id",
+            "subscription_plan",
+            "subscription_status",
+            "subscription_start_date",
+            "subscription_end_date",
+            "current_period_start",
+            "current_period_end",
+            "trial_end_date",
+            "created_at",
+            "updated_at",
+        )
