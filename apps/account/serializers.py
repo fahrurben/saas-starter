@@ -46,6 +46,7 @@ class CustomLoginSerializer(serializers.Serializer):
         # Pass the validated user object down to the view
         data["user"] = user
         data["company_id"] = company.id
+        data["profile"] = profile
         return data
 
 

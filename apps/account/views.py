@@ -59,17 +59,21 @@ class CustomLoginView(APIView):
 
         if serializer.is_valid():
             user = serializer.validated_data["user"]
+            profile = serializer.validated_data["profile"]
             company_id = serializer.validated_data["company_id"]
 
             # Fetch existing token or create a new one for the user
             refresh = RefreshToken.for_user(user)
             refresh["company_id"] = company_id
 
+            user_profile_serializer = UserProfileSerializer(profile)
+
             # Return custom payload back to the client
             return Response(
                 {
                     "refresh": str(refresh),
                     "access": str(refresh.access_token),
+                    "user_profile": user_profile_serializer.data,
                 },
                 status=status.HTTP_200_OK,
             )
