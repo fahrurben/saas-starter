@@ -1,14 +1,13 @@
 import datetime
 import os
 
+import stripe
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.template.loader import render_to_string
-from django.urls import reverse
 from django.utils.html import strip_tags
 from django.utils.text import slugify
-import stripe
 
 from apps.account.models import CustomUser, GenderType, UserProfile
 from apps.common.constant import FRONTEND_URL

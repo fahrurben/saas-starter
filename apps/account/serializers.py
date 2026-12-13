@@ -1,12 +1,11 @@
 from django.contrib.auth import authenticate
+from django.contrib.auth.models import Group
+from django.utils.text import slugify
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from rest_framework_simplejwt.views import TokenObtainPairView
-from django.contrib.auth.models import Group
 
 from apps.account.models import CustomUser, GenderType, UserProfile
 from apps.company.models import Company, CompanySubscription, SubscriptionPlan
-from django.utils.text import slugify
 
 
 class CustomLoginSerializer(serializers.Serializer):
@@ -96,7 +95,6 @@ class RegisterSerializer(serializers.Serializer):
 
 
 class GroupSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = Group
         fields = ["id", "name"]
@@ -172,7 +170,6 @@ class PermissionSerializer(serializers.Serializer):
 
 
 class SubscriptionPlanSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = SubscriptionPlan
         fields = "__all__"

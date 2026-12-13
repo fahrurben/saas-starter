@@ -1,19 +1,15 @@
-import json
 import logging
-import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import rest_framework_simplejwt
 import stripe
 from django.contrib.auth.models import Group
-from django.core.serializers.json import DjangoJSONEncoder
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, generics, mixins, permissions, status
+from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.filters import OrderingFilter
 from rest_framework.permissions import AllowAny, BasePermission, DjangoModelPermissions
 from rest_framework.response import Response
 from rest_framework.views import APIView, csrf_exempt, settings
@@ -164,7 +160,6 @@ class UserConfirmationView(APIView):
         serializer = UserConfirmationSerializer(data=request.data)
 
         if serializer.is_valid(raise_exception=True):
-
             validated_data = serializer.validated_data
             email = validated_data.get("email")
             verification_code = validated_data.get("verification_code")
@@ -374,15 +369,15 @@ def stripe_webhook(request):
             company = Company.objects.get(id=int(company_id))
             subscription = stripe.Subscription.retrieve(session.get("subscription"))
             subscription_start_date = datetime.fromtimestamp(
-                subscription.start_date, tz=timezone.utc
+                subscription.start_date, tz=UTC
             )
 
             item = subscription["items"]["data"][0]
             current_period_start = datetime.fromtimestamp(
-                item["current_period_start"], tz=timezone.utc
+                item["current_period_start"], tz=UTC
             )
             current_period_end = datetime.fromtimestamp(
-                item["current_period_end"], tz=timezone.utc
+                item["current_period_end"], tz=UTC
             )
 
             company_sub = CompanySubscription.objects.update_or_create(

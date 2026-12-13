@@ -2,15 +2,15 @@ from django.urls import path
 from rest_framework import routers
 
 from .views import (
+    CreateSubscriptionView,
     CustomLoginView,
     CustomRefreshTokenView,
+    GetSubscriptionView,
+    ManageUserView,
     RegisterView,
     UserConfirmationView,
     UserProfileView,
     VerifiyUserView,
-    ManageUserView,
-    CreateSubscriptionView,
-    GetSubscriptionView,
     stripe_webhook,
 )
 

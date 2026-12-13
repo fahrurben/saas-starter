@@ -12,3 +12,22 @@ markers = [
     "slow: marks tests as slow",
     "integration: marks integration tests",
 ]
+
+[tool.ruff]
+exclude = ["migrations", ".venv"]
+
+[tool.ruff.lint]
+extend-select = [
+    "DJ", # flake8-django
+    "E",  # pycodestyle errors
+    "F",  # Pyflakes
+    "I",  # isort
+    "UP", # pyupgrade
+    "B",  # flake8-bugbear
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["RUF012"]
+"**/settings.py" = ["F403", "F405"]
+"**/tests.py" = ["S101"]
+"**/test_*.py" = ["S101"]

@@ -1,3 +1,4 @@
+import secrets
 from typing import ClassVar
 
 from django.contrib.auth.models import AbstractUser
@@ -6,11 +7,9 @@ from django.db import models
 
 from apps.common.models import BaseModel
 from apps.company.models import Company
-import secrets
 
 
 class BaseUserManager(BUM):
-
     @staticmethod
     def generate_verification_code(length=6):
         # Generates a secure random integer string of specified length
@@ -69,7 +68,6 @@ class BaseUserManager(BUM):
 
 
 class CustomUser(AbstractUser):
-
     email = models.EmailField(
         verbose_name="email address",
         max_length=255,

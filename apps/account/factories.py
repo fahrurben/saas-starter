@@ -1,14 +1,15 @@
-import factory
 import datetime
 
-from .models import Company, CustomUser, UserProfile, GenderType
+import factory
+
+from .models import Company, CustomUser, GenderType, UserProfile
 
 
 class CompanyFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = Company
 
-    name = factory.Sequence(lambda n: "Company {}".format(n))
+    name = factory.Sequence(lambda n: f"Company {n}")
 
 
 class CustomUserFactory(factory.django.DjangoModelFactory):
