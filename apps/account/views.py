@@ -1,5 +1,5 @@
 import logging
-from datetime import UTC, datetime
+from datetime import timezone, datetime
 
 import rest_framework_simplejwt
 import stripe
@@ -369,15 +369,15 @@ def stripe_webhook(request):
             company = Company.objects.get(id=int(company_id))
             subscription = stripe.Subscription.retrieve(session.get("subscription"))
             subscription_start_date = datetime.fromtimestamp(
-                subscription.start_date, tz=UTC
+                subscription.start_date, tz=timezone.utc
             )
 
             item = subscription["items"]["data"][0]
             current_period_start = datetime.fromtimestamp(
-                item["current_period_start"], tz=UTC
+                item["current_period_start"], tz=timezone.utc
             )
             current_period_end = datetime.fromtimestamp(
-                item["current_period_end"], tz=UTC
+                item["current_period_end"], tz=timezone.utc
             )
 
             company_sub = CompanySubscription.objects.update_or_create(
