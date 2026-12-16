@@ -8,6 +8,7 @@ from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils.html import strip_tags
 from django.utils.text import slugify
+from django.contrib.auth.models import Group
 
 from apps.account.models import CustomUser, GenderType, UserProfile
 from apps.common.constant import FRONTEND_URL
@@ -72,6 +73,9 @@ def register_company(
         gender=gender,
         birthday=birthday,
     )
+
+    admin_group = Group.objects.get(name="admin")
+    user.groups.add(admin_group)
 
     verify_user_url = (
         FRONTEND_URL + "/verify_user?" + "verification_code" + user.verification_code

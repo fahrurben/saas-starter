@@ -35,6 +35,8 @@ class BaseUserManager(BUM):
         user = self.model(
             email=email,
             username=email,
+            first_name=first_name,
+            last_name=last_name,
             is_active=is_active,
             is_superuser=is_superuser,
             is_staff=is_staff,
