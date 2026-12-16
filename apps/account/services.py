@@ -77,9 +77,9 @@ def register_company(
         FRONTEND_URL + "/verify_user?" + "verification_code" + user.verification_code
     )
 
-    send_templated_email(
-        user.email, {"first_name": user.first_name, "verify_user_url": verify_user_url}
-    )
+    # send_templated_email(
+    #     user.email, {"first_name": user.first_name, "verify_user_url": verify_user_url}
+    # )
 
     return user
 
